@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StoryLife Game</title>
+    <style>
+      :root {
+        color: #24231f;
+        background: #eee8dc;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html {
+        min-height: 100%;
+        background: #eee8dc;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background: #eee8dc;
+      }
+      #game-shell {
+        width: 100vw;
+        min-height: 100dvh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        overflow: visible;
+        padding: 0;
+      }
+      #app {
+        width: 390px;
+        min-width: 390px;
+        height: 760px;
+        min-height: 760px;
+        position: relative;
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        overflow: visible;
+        overscroll-behavior: contain;
+        border: 10px solid #24231f;
+        border-radius: 34px;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(255, 245, 220, 0.9), transparent 32%),
+          linear-gradient(180deg, #fbf1df 0%, #f3eadc 45%, #e8eee8 100%);
+        background-size: cover;
+        background-position: center;
+        box-shadow: 0 24px 60px rgba(49, 43, 35, 0.22);
+        padding: 14px;
+        transform: scale(var(--storylife-scale, 1));
+        transform-origin: top center;
+      }
+      #app::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+      }
+      #app.scene-transition {
+        animation: scene-crossfade 560ms ease both;
+      }
+      .scene-preview-editable {
+        position: relative;
+        transform-origin: center;
+      }
+      .scene-preview-image-editable {
+        display: grid;
+        max-width: 100%;
+        overflow: hidden;
+        contain: paint;
+        border-radius: 18px;
+      }
+      .scene-preview-image-editable img,
+      .scene-preview-image {
+        width: 100%;
+        height: 220px;
+        display: block;
+        border-radius: 18px;
+        object-fit: cover;
+        pointer-events: none;
+        transform-origin: center;
+      }
+      .content {
+        margin: 0;
+        border: 1px solid rgba(164, 141, 105, 0.34);
+        border-radius: 18px;
+        background: rgba(255, 253, 248, 0.82);
+        box-shadow: 0 12px 28px rgba(70, 61, 45, 0.1);
+        padding: 18px;
+        transform-origin: center;
+        overflow: visible;
+      }
+      .title-panel {
+        margin: 0;
+        border: 1px solid rgba(164, 141, 105, 0.34);
+        border-radius: 18px;
+        background: rgba(255, 253, 248, 0.82);
+        box-shadow: 0 12px 28px rgba(70, 61, 45, 0.1);
+        padding: 18px;
+        transform-origin: center;
+        overflow: visible;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.55em;
+        line-height: 1.16;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      p {
+        margin: 0;
+        font-size: 1em;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .content.long-text h1 {
+        font-size: 1.42em;
+      }
+      .content.long-text p {
+        font-size: 0.94em;
+        line-height: 1.5;
+      }
+      .content.very-long-text h1 {
+        font-size: 1.32em;
+      }
+      .content.very-long-text p {
+        font-size: 0.88em;
+        line-height: 1.45;
+      }
+      .layout-imageBackground,
+      .layout-dialogueStyle {
+        color: #fffdfa;
+      }
+      .layout-imageTop,
+      .layout-textFirst {
+        grid-template-rows: auto auto auto auto;
+      }
+      .layout-textFirst .title-panel {
+        order: 1;
+      }
+      .layout-textFirst .content {
+        order: 2;
+      }
+      .layout-textFirst .scene-preview-image-editable {
+        order: 3;
+      }
+      .layout-textFirst .choices {
+        order: 4;
+      }
+      .layout-splitLayout .scene-preview-image-editable {
+        margin-top: 12px;
+      }
+      .layout-imageBackground {
+        align-content: end;
+        padding-top: 220px;
+      }
+      .layout-dialogueStyle {
+        align-content: end;
+        padding-top: 390px;
+      }
+      .layout-imageBackground .content,
+      .layout-imageBackground .title-panel,
+      .layout-dialogueStyle .title-panel,
+      .layout-dialogueStyle .content {
+        border-color: rgba(255, 255, 255, 0.22);
+        background: rgba(28, 25, 22, 0.72);
+        color: #fffdfa;
+        backdrop-filter: blur(6px);
+      }
+      .layout-imageBackground .scene-preview-image-editable,
+      .layout-dialogueStyle .scene-preview-image-editable {
+        display: none;
+      }
+      .layout-fullImageMoment {
+        grid-template-rows: minmax(420px, 1fr) auto auto;
+        align-content: stretch;
+      }
+      .layout-fullImageMoment .scene-preview-image-editable,
+      .layout-fullImageMoment .scene-preview-image {
+        height: 100%;
+      }
+      .caption-content {
+        margin-top: 10px;
+        padding: 14px 16px;
+      }
+      .caption-content h1 {
+        margin-bottom: 8px;
+        font-size: 20px;
+      }
+      .caption-content p {
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      .layout-noImage {
+        align-content: center;
+      }
+      .choices {
+        display: grid;
+        gap: 8px;
+        border: 1px solid rgba(128, 112, 88, 0.26);
+        border-radius: 12px;
+        background: linear-gradient(180deg, #fffaf1, #edf5ef);
+        color: #24231f;
+        padding: 9px 10px;
+        transform-origin: center;
+        overflow: visible;
+      }
+      button {
+        min-height: 42px;
+        border: 1px solid rgba(128, 112, 88, 0.2);
+        border-radius: 12px;
+        background: rgba(255, 253, 248, 0.72);
+        color: #24231f;
+        padding: 9px 10px;
+        font: inherit;
+        text-align: left;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        transition:
+          background 160ms ease,
+          border-color 160ms ease,
+          box-shadow 160ms ease,
+          transform 160ms ease;
+      }
+      button:not(:disabled) { cursor: pointer; }
+      button:not(:disabled):hover {
+        border-color: rgba(56, 79, 73, 0.56);
+        box-shadow: 0 13px 26px rgba(56, 79, 73, 0.14);
+      }
+      button:not(:disabled):active {
+        background: linear-gradient(180deg, #dfeee7, #c9ddd3);
+        transform: translateY(1px) scale(0.99);
+      }
+      button:disabled {
+        background: #ece7dc;
+        cursor: not-allowed;
+        opacity: 0.58;
+      }
+      .error {
+        padding: 24px;
+        color: #8f362f;
+      }
+      @keyframes scene-crossfade {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-shell">
+      <main id="app"></main>
+    </div>
+    <script>
+      let story;
+      let currentSceneId;
+      let runtimeState;
+      let backgroundAudio;
+      let sceneAudio;
+      let backgroundLoopRestarting = false;
+      const designWidth = 390;
+
+      fetch("assets/data/story.json")
+        .then((response) => response.json())
+        .then((data) => {
+          story = data;
+          currentSceneId = story.startSceneId;
+          runtimeState = createRuntimeState(story);
+          document.title = story.projectName || "StoryLife Game";
+          setupAudio();
+          render();
+          window.addEventListener("resize", updateViewportScale);
+          window.addEventListener("orientationchange", () => {
+            window.setTimeout(updateViewportScale, 80);
+          });
+        })
+        .catch((error) => {
+          document.querySelector("#app").innerHTML =
+            '<div class="error">Could not load story.json: ' + escapeHtml(String(error)) + '</div>';
+        });
+
+      function createRuntimeState(project) {
+        return {
+          parameters: Object.fromEntries((project.parameters || []).map((parameter) => [
+            parameter.id,
+            clampParameterValue(parameter.initialValue || 0, parameter)
+          ])),
+          flags: Object.fromEntries((project.flags || []).map((flag) => [
+            flag.id,
+            Boolean(flag.defaultValue)
+          ]))
+        };
+      }
+
+      function render() {
+        const scene = story.scenes.find((item) => item.id === currentSceneId);
+        const app = document.querySelector("#app");
+        if (!scene) {
+          app.innerHTML = '<div class="error">Scene not found.</div>';
+          return;
+        }
+
+        const visibleChoices = (scene.choices || [])
+          .map((choice) => ({ choice, available: conditionsPass(choice) }))
+          .filter(({ choice, available }) => available || choice.conditionFailBehavior !== "hidden");
+
+        app.classList.remove("scene-transition");
+        void app.offsetWidth;
+        app.classList.add("scene-transition");
+
+        const contentClass = getContentClass(scene.text || "");
+        const effectiveLayout = !scene.imagePath || scene.layoutType === "noImage" ? "noImage" : (scene.layoutType || "imageTop");
+
+        app.className = "scene-transition layout-" + effectiveLayout;
+        const sceneStyle = scene.style || {};
+        const theme = story.theme || {};
+        app.style.background = sceneStyle.backgroundColor || theme.backgroundColor || "#eee8dc";
+        app.style.color = sceneStyle.textColor || theme.textColor || "#26231f";
+        app.style.backgroundImage =
+          (effectiveLayout === "imageBackground" || effectiveLayout === "dialogueStyle") && scene.imagePath
+            ? 'linear-gradient(180deg, rgba(28,25,22,.18), rgba(28,25,22,.52)), url("' + escapeAttribute(scene.imagePath) + '")'
+            : "";
+        app.style.backgroundSize = app.style.backgroundImage ? "cover" : "";
+        app.style.backgroundPosition = app.style.backgroundImage ? "center" : "";
+
+        app.innerHTML = renderSceneBody(scene, effectiveLayout, contentClass) + '<section class="choices"></section>';
+
+        const imageElement = app.querySelector(".scene-preview-image");
+        if (imageElement) {
+          imageElement.addEventListener("error", () => {
+            imageElement.closest(".scene-preview-image-editable").remove();
+          });
+        }
+
+        const choicesElement = app.querySelector(".choices");
+        choicesElement.setAttribute("style", choicesStyle(scene));
+        for (const item of visibleChoices) {
+          const button = document.createElement("button");
+          button.textContent = (item.available ? "" : "Locked: ") + (item.choice.text || "Continue");
+          button.disabled = !item.available;
+          button.style.color = sceneStyle.choicesTextColor || "";
+          button.style.fontSize = Number(sceneStyle.choicesFontSize || 16) + "px";
+          button.addEventListener("click", () => {
+            playChoiceClickSound();
+            const nextSceneId = resolveChoiceTarget(item.choice);
+            runtimeState = applyEffects(item.choice);
+            currentSceneId = nextSceneId;
+            render();
+          });
+          choicesElement.appendChild(button);
+        }
+        updateViewportScale();
+        for (const image of app.querySelectorAll("img")) {
+          image.addEventListener("load", updateViewportScale, { once: true });
+        }
+        playSceneSound(scene);
+      }
+
+      function updateViewportScale() {
+        const app = document.querySelector("#app");
+        const shell = document.querySelector("#game-shell");
+        if (!app || !shell) return;
+
+        const viewportWidth = Math.max(1, window.innerWidth);
+        const scale = Math.min(1, viewportWidth / designWidth);
+        document.documentElement.style.setProperty("--storylife-scale", String(scale));
+
+        window.requestAnimationFrame(() => {
+          const appHeight = Math.max(760, app.scrollHeight);
+          const scaledHeight = Math.ceil(appHeight * scale);
+          shell.style.height = scaledHeight + "px";
+          shell.style.minHeight = Math.max(window.innerHeight, scaledHeight) + "px";
+        });
+      }
+
+      function renderSceneBody(scene, layout, contentClass) {
+        const image = scene.imagePath ? '<div class="scene-preview-editable scene-preview-image-editable" style="' + escapeAttribute(imageFrameStyle(scene)) + '"><img class="scene-preview-image" style="' + escapeAttribute(imageStyle(scene)) + '" src="' + escapeAttribute(scene.imagePath) + '" alt="" /></div>' : "";
+        const sceneStyle = scene.style || {};
+        const title = '<section class="title-panel" style="' + escapeAttribute(titleStyle(scene)) + '"><h1 style="font-size:' + Number(sceneStyle.titleFontSize || 22) + 'px">' + escapeHtml(scene.title || "Untitled scene") + '</h1></section>';
+        const content = '<section class="' + contentClass + '" style="' + escapeAttribute(contentStyle(scene)) + '"><p>' + escapeHtml(scene.text || "") + '</p></section>';
+        if (layout === "textFirst") return title + content + image;
+        if (layout === "splitLayout") return image + title + content;
+        if (layout === "fullImageMoment") return image + title + content.replace('content', 'content caption-content');
+        if (layout === "imageBackground") return image + title + content;
+        if (layout === "dialogueStyle") return image + title + content;
+        if (layout === "noImage") return title + content;
+        return image + title + content;
+      }
+
+      function imageFrameStyle(scene) {
+        const style = scene.style || {};
+        return 'transform:translate(' + Number(style.imageOffsetX || 0) / 3 + 'px,' + Number(style.imageOffsetY || 0) / 3 + 'px)';
+      }
+
+      function imageStyle(scene) {
+        const style = scene.style || {};
+        return 'transform:scale(' + Number(style.imageScale || 1) + ')';
+      }
+
+      function titleStyle(scene) {
+        const style = scene.style || {};
+        let css = 'transform:' + transformStyle(scene, "title");
+        css += style.titlePanelTransparent ? ';background:transparent;border-color:transparent;box-shadow:none' : '';
+        if (!style.titlePanelTransparent && style.titlePanelColor) css += ';background:' + style.titlePanelColor;
+        if (!style.titlePanelTransparent && style.titleBorderColor) css += ';border-color:' + style.titleBorderColor;
+        if (style.titleTextColor || style.textColor) css += ';color:' + (style.titleTextColor || style.textColor);
+        css += ';font-family:' + getFontFamily(style.textFontFamily);
+        css += ';text-align:' + (style.textAlign === "center" ? "center" : "left");
+        if (Number(style.titlePanelWidth || 0) > 0) css += ';width:' + Number(style.titlePanelWidth) + 'px';
+        if (Number(style.titlePanelHeight || 0) > 0) css += ';height:' + Number(style.titlePanelHeight) + 'px';
+        return css;
+      }
+
+      function contentStyle(scene) {
+        const style = scene.style || {};
+        let css = 'transform:' + transformStyle(scene, "text");
+        css += style.textPanelTransparent ? ';background:transparent;border-color:transparent;box-shadow:none' : '';
+        if (!style.textPanelTransparent && style.textPanelColor) css += ';background:' + style.textPanelColor;
+        if (!style.textPanelTransparent && style.textBorderColor) css += ';border-color:' + style.textBorderColor;
+        if (style.textColor) css += ';color:' + style.textColor;
+        css += ';font-family:' + getFontFamily(style.textFontFamily);
+        css += ';font-size:' + Number(style.textFontSize || 16) + 'px';
+        css += ';text-align:' + (style.textAlign === "center" ? "center" : "left");
+        if (Number(style.textPanelWidth || 0) > 0) css += ';width:' + Number(style.textPanelWidth) + 'px';
+        if (Number(style.textPanelHeight || 0) > 0) css += ';height:' + Number(style.textPanelHeight) + 'px';
+        return css;
+      }
+
+      function choicesStyle(scene) {
+        const style = scene.style || {};
+        let css = 'transform:' + transformStyle(scene, "choices");
+        css += style.choicesPanelTransparent ? ';background:transparent;border-color:transparent;box-shadow:none' : '';
+        if (!style.choicesPanelTransparent && style.choicesPanelColor) css += ';background:' + style.choicesPanelColor;
+        if (!style.choicesPanelTransparent && style.choicesBorderColor) css += ';border-color:' + style.choicesBorderColor;
+        if (style.choicesTextColor) css += ';color:' + style.choicesTextColor;
+        css += ';font-size:' + Number(style.choicesFontSize || 16) + 'px';
+        if (Number(style.choicesPanelWidth || 0) > 0) css += ';width:' + Number(style.choicesPanelWidth) + 'px';
+        if (Number(style.choicesPanelHeight || 0) > 0) css += ';height:' + Number(style.choicesPanelHeight) + 'px';
+        return css;
+      }
+
+      function transformStyle(scene, target) {
+        const style = scene.style || {};
+        const x = Number(style[target + "OffsetX"] || 0);
+        const y = Number(style[target + "OffsetY"] || 0);
+        const scale = Number(style[target + "Scale"] || 1);
+        return 'translate(' + x / 3 + 'px,' + y / 3 + 'px) scale(' + scale + ')';
+      }
+
+      function getFontFamily(fontFamily) {
+        if (fontFamily === "serif") return 'Georgia, "Times New Roman", serif';
+        if (fontFamily === "mono") return '"Cascadia Mono", "Consolas", monospace';
+        return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      }
+
+      function setupAudio() {
+        const audio = story.audio || {};
+        if (audio.backgroundMusicPath) {
+          backgroundAudio = new Audio(audio.backgroundMusicPath);
+          backgroundAudio.loop = false;
+          backgroundAudio.volume = 0;
+          backgroundAudio.addEventListener("timeupdate", handleBackgroundLoop);
+          document.addEventListener("click", () => backgroundAudio.play().catch(() => {}), { once: true });
+          backgroundAudio.play().catch(() => {});
+          fadeAudio(backgroundAudio, Number(audio.musicVolume ?? 0.55), Number(audio.musicFadeInSeconds ?? 0.8));
+        }
+        sceneAudio = new Audio();
+      }
+
+      function handleBackgroundLoop() {
+        if (!backgroundAudio || backgroundLoopRestarting) return;
+        const audio = story.audio || {};
+        const fadeOutSeconds = Math.max(Number(audio.musicFadeOutSeconds ?? 0.8), 0.35);
+        if (!Number.isFinite(backgroundAudio.duration) || backgroundAudio.duration <= fadeOutSeconds + 0.15) return;
+        if (backgroundAudio.duration - backgroundAudio.currentTime > fadeOutSeconds) return;
+        backgroundLoopRestarting = true;
+        fadeAudio(backgroundAudio, 0, fadeOutSeconds, () => {
+          backgroundAudio.currentTime = 0;
+          backgroundAudio.play().catch(() => {});
+          fadeAudio(backgroundAudio, Number(audio.musicVolume ?? 0.55), Number(audio.musicFadeInSeconds ?? 0.8), () => {
+            backgroundLoopRestarting = false;
+          });
+        });
+      }
+
+      function playSceneSound(scene) {
+        if (!sceneAudio) return;
+        sceneAudio.pause();
+        sceneAudio.currentTime = 0;
+        if (!scene.soundPath) return;
+        const audio = story.audio || {};
+        const normalVolume = Number(audio.musicVolume ?? 0.55);
+        const duckVolume = Number(audio.sceneSoundDuckVolume ?? 0.18);
+        const shouldFade = Boolean(audio.fadeMusicOnSceneSound ?? true) && Boolean(scene.fadeMusicOnSceneSound ?? true);
+        if (backgroundAudio && shouldFade) fadeAudio(backgroundAudio, duckVolume, Number(audio.musicFadeOutSeconds ?? 0.8));
+        sceneAudio.src = scene.soundPath;
+        sceneAudio.volume = 0;
+        sceneAudio.onended = () => {
+          if (backgroundAudio) fadeAudio(backgroundAudio, normalVolume, Number(audio.musicFadeInSeconds ?? 0.8));
+        };
+        sceneAudio.play().catch(() => {
+          if (backgroundAudio) fadeAudio(backgroundAudio, normalVolume, Number(audio.musicFadeInSeconds ?? 0.8));
+        });
+        fadeAudio(sceneAudio, Number(scene.soundVolume ?? 1), Number(scene.soundFadeInSeconds ?? 0));
+      }
+
+      function playChoiceClickSound() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const now = context.currentTime;
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(740, now);
+        oscillator.frequency.exponentialRampToValueAtTime(980, now + 0.07);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.14);
+        oscillator.addEventListener("ended", () => context.close());
+      }
+
+      function fadeAudio(audioElement, targetVolume, durationSeconds, onComplete) {
+        const startVolume = audioElement.volume;
+        const durationMs = Math.max(0, durationSeconds * 1000);
+        if (durationMs === 0) {
+          audioElement.volume = targetVolume;
+          if (onComplete) onComplete();
+          return;
+        }
+        const startTime = performance.now();
+        const timerId = window.setInterval(() => {
+          const progress = Math.min((performance.now() - startTime) / durationMs, 1);
+          audioElement.volume = startVolume + (targetVolume - startVolume) * progress;
+          if (progress >= 1) {
+            window.clearInterval(timerId);
+            if (onComplete) onComplete();
+          }
+        }, 40);
+      }
+
+      function resolveChoiceTarget(choice) {
+        for (const conditionalTarget of choice.conditionalTargets || []) {
+          if ((conditionalTarget.conditions || []).every((condition) => conditionPasses(condition))) {
+            return conditionalTarget.targetSceneId;
+          }
+        }
+        return choice.targetNodeId;
+      }
+
+      function conditionsPass(choice) {
+        return (choice.conditions || []).every(conditionPasses);
+      }
+
+      function conditionPasses(condition) {
+        if (condition.type === "parameter") {
+          const currentValue = runtimeState.parameters[condition.parameterId] ?? 0;
+          return compareNumber(currentValue, condition.operator, condition.value || 0);
+        }
+        return Boolean(runtimeState.flags[condition.flagId] ?? false) === Boolean(condition.expectedValue);
+      }
+
+      function getContentClass(text) {
+        const length = String(text).trim().length;
+        if (length > 1100) return "content very-long-text";
+        if (length > 650) return "content long-text";
+        return "content";
+      }
+
+      function applyEffects(choice) {
+        const parameters = { ...runtimeState.parameters };
+        const flags = { ...runtimeState.flags };
+        for (const effect of choice.effects || []) {
+          if (effect.type === "parameter") {
+            const parameter = (story.parameters || []).find((item) => item.id === effect.parameterId);
+            const currentValue = parameters[effect.parameterId] ?? 0;
+            const value = Number(effect.value || 0);
+            const nextValue =
+              effect.operation === "add" ? currentValue + value :
+              effect.operation === "subtract" ? currentValue - value :
+              value;
+            parameters[effect.parameterId] = parameter ? clampParameterValue(nextValue, parameter) : nextValue;
+          } else if (effect.type === "flag") {
+            flags[effect.flagId] = Boolean(effect.value);
+          }
+        }
+        return { parameters, flags };
+      }
+
+      function compareNumber(currentValue, operator, expectedValue) {
+        if (operator === ">") return currentValue > expectedValue;
+        if (operator === "<") return currentValue < expectedValue;
+        if (operator === "<=") return currentValue <= expectedValue;
+        if (operator === "==") return currentValue === expectedValue;
+        if (operator === "!=") return currentValue !== expectedValue;
+        return currentValue >= expectedValue;
+      }
+
+      function clampParameterValue(value, parameter) {
+        let nextValue = Number(value || 0);
+        if (parameter.minValue !== null && parameter.minValue !== undefined) {
+          nextValue = Math.max(nextValue, Number(parameter.minValue));
+        }
+        if (parameter.maxValue !== null && parameter.maxValue !== undefined) {
+          nextValue = Math.min(nextValue, Number(parameter.maxValue));
+        }
+        return nextValue;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function escapeAttribute(value) {
+        return escapeHtml(value);
+      }
+    </script>
+  </body>
+</html>
